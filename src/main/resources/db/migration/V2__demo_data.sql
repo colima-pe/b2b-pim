@@ -1,4 +1,4 @@
--- Datos de demostración. Marcas y productos ficticios.
+-- Demo data with fictitious brands and products
 
 INSERT INTO brand (name, active) VALUES
     ('Cumbre', TRUE),

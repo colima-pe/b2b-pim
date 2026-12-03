@@ -1,4 +1,4 @@
--- Catálogo de b2b-pim. Flyway lo aplica en el esquema pim.
+-- Catalog tables for the pim schema
 
 CREATE TABLE brand (
     id     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -18,8 +18,8 @@ CREATE TABLE product (
     description  VARCHAR(500),
     brand_id     BIGINT         NOT NULL REFERENCES brand (id),
     category_id  BIGINT         NOT NULL REFERENCES category (id),
-    unit         VARCHAR(60)    NOT NULL,                                  -- presentación de venta
-    price        NUMERIC(10, 2) NOT NULL CHECK (price >= 0),               -- soles, con IGV
+    unit         VARCHAR(60)    NOT NULL,                                  -- sales presentation
+    price        NUMERIC(10, 2) NOT NULL CHECK (price >= 0),               -- PEN, tax included
     min_quantity INTEGER        NOT NULL DEFAULT 1 CHECK (min_quantity >= 1),
     stock        INTEGER        NOT NULL DEFAULT 0 CHECK (stock >= 0),
     image_url    VARCHAR(500),
