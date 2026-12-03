@@ -1,0 +1,16 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: b2b-pim
+  config:
+    import: optional:file:../infra/.env[.properties]   # solo para local
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/colima
+    username: pim
+    password: ${PIM_DB_PASSWORD}
+    hikari:
+      schema: pim
+  flyway:
+    default-schema: pim
