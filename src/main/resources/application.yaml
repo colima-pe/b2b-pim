@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: b2b-pim
+  mvc:
+    problemdetails:
+      enabled: true
   config:
     import: optional:file:../infra/.env[.properties]   # local only
   datasource:
