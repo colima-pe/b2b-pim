@@ -21,6 +21,13 @@ spring:
     default-schema: pim
 
 pim:
+  storage:
+    endpoint: ${PIM_STORAGE_ENDPOINT:http://localhost:8333}
+    access-key: ${PIM_STORAGE_ACCESS_KEY:unset}
+    secret-key: ${PIM_STORAGE_SECRET_KEY:unset}
+    public-bucket: colima-public
+    public-base-url: /media
+    seed-demo: ${PIM_STORAGE_SEED_DEMO:false}
   keys:
     bff: ${BFF_PUBLIC_KEY_LOCATION}
   security:

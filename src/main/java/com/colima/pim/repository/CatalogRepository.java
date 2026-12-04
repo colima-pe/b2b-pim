@@ -1,5 +1,6 @@
 package com.colima.pim.repository;
 
+import com.colima.pim.config.StorageProperties;
 import com.colima.pim.model.Brand;
 import com.colima.pim.model.Product;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,13 +20,17 @@ public class CatalogRepository {
             JOIN brand b ON b.id = p.brand_id
             JOIN category c ON c.id = p.category_id
             JOIN site_stock ss ON ss.product_id = p.id AND ss.site_id = :siteId
+            LEFT JOIN media_asset m ON m.id = p.image_id
             WHERE p.active AND b.active
             """;
 
     private final JdbcClient jdbc;
 
-    public CatalogRepository(JdbcClient jdbc) {
+    private final String mediaBaseUrl;
+
+    public CatalogRepository(JdbcClient jdbc, StorageProperties storage) {
         this.jdbc = jdbc;
+        this.mediaBaseUrl = storage.publicBaseUrl();
     }
 
     public List<Brand> findActiveBrands() {
@@ -39,9 +44,11 @@ public class CatalogRepository {
         Map<String, Object> params = filterParams(siteId, brandId);
         params.put("limit", limit);
         params.put("offset", offset);
+        params.put("mediaBaseUrl", mediaBaseUrl);
         String sql = """
                 SELECT p.id, p.sku, p.name, p.description, b.id AS brand_id, b.name AS brand_name,
-                       c.name AS category, p.unit, p.price, p.min_quantity, ss.stock, p.image_url
+                       c.name AS category, p.unit, p.price, p.min_quantity, ss.stock,
+                       :mediaBaseUrl || '/' || m.bucket || '/' || m.object_key AS image_url
                 """ + ACTIVE_PRODUCTS + brandFilter(brandId)
                 + "ORDER BY lower(p.name), p.id LIMIT :limit OFFSET :offset";
         return jdbc.sql(sql).params(params).query((rs, row) -> toProduct(rs)).list();

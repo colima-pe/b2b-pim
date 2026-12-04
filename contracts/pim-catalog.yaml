@@ -104,7 +104,7 @@ components:
         price: { type: number, multipleOf: 0.01, minimum: 0, description: Price per sales unit }
         minQuantity: { type: integer, minimum: 1, description: Minimum quantity per order line }
         availableStock: { type: integer, minimum: 0, description: Stock at the site; validated when ordering }
-        imageUrl: { type: string, format: uri, nullable: true }
+        imageUrl: { type: string, format: uri-reference, nullable: true }
     ProductPage:
       type: object
       required: [items, page, size, totalItems, totalPages]
