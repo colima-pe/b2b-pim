@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: b2b-pim
+  profiles:
+    default: dev
   mvc:
     problemdetails:
       enabled: true
@@ -17,3 +19,14 @@ spring:
       schema: pim
   flyway:
     default-schema: pim
+
+pim:
+  keys:
+    bff: ${BFF_PUBLIC_KEY_LOCATION}
+  security:
+    audience: b2b-pim
+    max-token-lifetime: 2m
+    callers:
+      - issuer: b2b-bff
+        public-key: ${pim.keys.bff}
+        scopes: catalog:read

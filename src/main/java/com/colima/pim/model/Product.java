@@ -1,4 +1,4 @@
-package com.colima.pim.domain;
+package com.colima.pim.model;
 
 import java.math.BigDecimal;
 

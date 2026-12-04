@@ -1,0 +1,4 @@
+# Local values; production sets environment variables
+pim:
+  keys:
+    bff: ${BFF_PUBLIC_KEY_LOCATION:file:../b2b-bff/keys/b2b-bff.pub.pem}

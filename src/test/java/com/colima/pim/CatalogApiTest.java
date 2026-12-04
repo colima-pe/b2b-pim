@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
@@ -21,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestServiceTokens.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 class CatalogApiTest {
@@ -34,14 +36,14 @@ class CatalogApiTest {
 
     @Test
     void listsActiveBrandsByName() throws Exception {
-        mvc.perform(get("/api/v1/brands"))
+        send(get("/api/v1/brands"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].name", contains("CampoVerde", "Cumbre", "Ferrum", "TuboAndes")));
     }
 
     @Test
     void hidesInactiveProductsAndBrands() throws Exception {
-        mvc.perform(get("/api/v1/products"))
+        send(products("Barranca"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItems").value(8))
                 .andExpect(jsonPath("$.items[*].sku", not(hasItem("TUB-003"))))
@@ -49,10 +51,18 @@ class CatalogApiTest {
     }
 
     @Test
+    void showsAssortmentAndStockOfTheSite() throws Exception {
+        send(products("Lima"))
+                .andExpect(jsonPath("$.totalItems").value(6))
+                .andExpect(jsonPath("$.items[*].sku", not(hasItem("AGR-001"))))
+                .andExpect(jsonPath("$.items[?(@.sku == 'CEM-001')].availableStock", contains(1000)));
+    }
+
+    @Test
     void filtersByBrandAndReturnsContractFields() throws Exception {
         long brandId = jdbc.sql("SELECT id FROM brand WHERE name = 'Cumbre'").query(Long.class).single();
 
-        mvc.perform(get("/api/v1/products").param("brandId", String.valueOf(brandId)))
+        send(products("Barranca").param("brandId", String.valueOf(brandId)))
                 .andExpect(jsonPath("$.items[*].sku", contains("CEM-002", "CEM-001")))
                 .andExpect(jsonPath("$.items[0].description", nullValue()))
                 .andExpect(jsonPath("$.items[0].imageUrl", nullValue()))
@@ -65,24 +75,38 @@ class CatalogApiTest {
 
     @Test
     void paginates() throws Exception {
-        mvc.perform(get("/api/v1/products").param("page", "2").param("size", "3"))
+        send(products("Barranca").param("page", "2").param("size", "3"))
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.totalPages").value(3));
     }
 
     @Test
-    void returnsEmptyPageForUnknownBrand() throws Exception {
-        mvc.perform(get("/api/v1/products").param("brandId", "999999"))
+    void returnsEmptyPageForUnknownBrandOrSite() throws Exception {
+        send(products("Barranca").param("brandId", "999999"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(0)))
                 .andExpect(jsonPath("$.totalItems").value(0));
+        send(get("/api/v1/products?siteId=999999&storeId=15"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(0)));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"brandId=0", "brandId=abc", "page=-1", "size=0", "size=101"})
+    @ValueSource(strings = {
+            "storeId=15", "siteId=1", "siteId=0&storeId=15", "siteId=1&storeId=0",
+            "siteId=1&storeId=15&brandId=0", "siteId=1&storeId=15&brandId=abc",
+            "siteId=1&storeId=15&page=-1", "siteId=1&storeId=15&size=0", "siteId=1&storeId=15&size=101"})
     void rejectsInvalidParameters(String query) throws Exception {
-        mvc.perform(get("/api/v1/products?" + query))
+        send(get("/api/v1/products?" + query))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    private MockHttpServletRequestBuilder products(String site) {
+        long siteId = jdbc.sql("SELECT id FROM site WHERE name = ?").param(site).query(Long.class).single();
+        return get("/api/v1/products").param("siteId", String.valueOf(siteId)).param("storeId", "15");
+    }
+
+    private ResultActions send(MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.header("Authorization", "Bearer " + TestServiceTokens.bffToken()));
     }
 }

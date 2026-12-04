@@ -1,8 +1,7 @@
-package com.colima.pim.infrastructure.persistence;
+package com.colima.pim.repository;
 
-import com.colima.pim.domain.Brand;
-import com.colima.pim.domain.CatalogRepository;
-import com.colima.pim.domain.Product;
+import com.colima.pim.model.Brand;
+import com.colima.pim.model.Product;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -13,45 +12,44 @@ import java.util.List;
 import java.util.Map;
 
 @Repository
-class JdbcCatalogRepository implements CatalogRepository {
+public class CatalogRepository {
 
     private static final String ACTIVE_PRODUCTS = """
             FROM product p
             JOIN brand b ON b.id = p.brand_id
             JOIN category c ON c.id = p.category_id
+            JOIN site_stock ss ON ss.product_id = p.id AND ss.site_id = :siteId
             WHERE p.active AND b.active
             """;
 
     private final JdbcClient jdbc;
 
-    JdbcCatalogRepository(JdbcClient jdbc) {
+    public CatalogRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    @Override
     public List<Brand> findActiveBrands() {
         return jdbc.sql("SELECT id, name FROM brand WHERE active ORDER BY lower(name), id")
                 .query((rs, row) -> new Brand(rs.getLong("id"), rs.getString("name")))
                 .list();
     }
 
-    @Override
-    public List<Product> findActiveProducts(Long brandId, int limit, long offset) {
-        Map<String, Object> params = filterParams(brandId);
+    // A null brandId means all brands
+    public List<Product> findActiveProducts(long siteId, Long brandId, int limit, long offset) {
+        Map<String, Object> params = filterParams(siteId, brandId);
         params.put("limit", limit);
         params.put("offset", offset);
         String sql = """
                 SELECT p.id, p.sku, p.name, p.description, b.id AS brand_id, b.name AS brand_name,
-                       c.name AS category, p.unit, p.price, p.min_quantity, p.stock, p.image_url
+                       c.name AS category, p.unit, p.price, p.min_quantity, ss.stock, p.image_url
                 """ + ACTIVE_PRODUCTS + brandFilter(brandId)
                 + "ORDER BY lower(p.name), p.id LIMIT :limit OFFSET :offset";
         return jdbc.sql(sql).params(params).query((rs, row) -> toProduct(rs)).list();
     }
 
-    @Override
-    public long countActiveProducts(Long brandId) {
+    public long countActiveProducts(long siteId, Long brandId) {
         return jdbc.sql("SELECT count(*) " + ACTIVE_PRODUCTS + brandFilter(brandId))
-                .params(filterParams(brandId))
+                .params(filterParams(siteId, brandId))
                 .query(Long.class)
                 .single();
     }
@@ -60,8 +58,9 @@ class JdbcCatalogRepository implements CatalogRepository {
         return brandId == null ? "" : "AND b.id = :brandId\n";
     }
 
-    private static Map<String, Object> filterParams(Long brandId) {
+    private static Map<String, Object> filterParams(long siteId, Long brandId) {
         Map<String, Object> params = new HashMap<>();
+        params.put("siteId", siteId);
         if (brandId != null) {
             params.put("brandId", brandId);
         }

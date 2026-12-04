@@ -1,10 +1,12 @@
 openapi: 3.0.3
 info:
   title: Colima PIM - Catalog
-  version: 1.0.0
-  description: Internal catalog API consumed by b2b-bff. Prices are in PEN and include tax.
+  version: 2.0.0
+  description: Internal catalog API. Requires a service token. Prices are in PEN and include tax.
 servers:
   - url: http://localhost:8081/api/v1
+security:
+  - serviceToken: []
 paths:
   /brands:
     get:
@@ -21,11 +23,23 @@ paths:
               example:
                 - { id: 1, name: Cumbre }
                 - { id: 2, name: Ferrum }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /products:
     get:
       operationId: listProducts
-      summary: Active products of active brands, sorted by name and id
+      summary: Active products offered by a site, sorted by name and id
       parameters:
+        - name: siteId
+          in: query
+          required: true
+          description: Colima site; an unknown site returns an empty page.
+          schema: { type: integer, format: int64, minimum: 1 }
+        - name: storeId
+          in: query
+          required: true
+          description: Customer store, used for traceability.
+          schema: { type: integer, format: int64, minimum: 1 }
         - name: brandId
           in: query
           description: Optional brand filter; an unknown or inactive brand returns an empty page.
@@ -60,7 +74,15 @@ paths:
                 totalItems: 1
                 totalPages: 1
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 token with aud b2b-pim, scope catalog:read and a lifetime of at most 2 minutes.
   schemas:
     Brand:
       type: object
@@ -81,7 +103,7 @@ components:
         unit: { type: string, description: Sales presentation }
         price: { type: number, multipleOf: 0.01, minimum: 0, description: Price per sales unit }
         minQuantity: { type: integer, minimum: 1, description: Minimum quantity per order line }
-        availableStock: { type: integer, minimum: 0, description: Informative; validated when ordering }
+        availableStock: { type: integer, minimum: 0, description: Stock at the site; validated when ordering }
         imageUrl: { type: string, format: uri, nullable: true }
     ProductPage:
       type: object
@@ -104,6 +126,10 @@ components:
         status: { type: integer }
         detail: { type: string }
   responses:
+    Unauthorized:
+      description: Missing or invalid token
+    Forbidden:
+      description: The token lacks the required scope
     BadRequest:
       description: Invalid parameters
       content:
