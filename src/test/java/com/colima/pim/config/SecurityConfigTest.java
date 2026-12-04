@@ -1,6 +1,10 @@
-package com.colima.pim;
+package com.colima.pim.config;
+
+import com.colima.pim.TestServiceTokens;
+import com.colima.pim.TestcontainersConfiguration;
 
 import com.nimbusds.jwt.JWTClaimsSet;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,10 +20,11 @@ import java.util.function.Consumer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Tag("component")
 @Import({TestcontainersConfiguration.class, TestServiceTokens.class})
 @SpringBootTest
 @AutoConfigureMockMvc
-class CatalogSecurityTest {
+class SecurityConfigTest {
 
     @Autowired
     MockMvc mvc;

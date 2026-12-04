@@ -23,9 +23,9 @@ import java.util.Date;
 import java.util.function.Consumer;
 
 @TestConfiguration(proxyBeanMethods = false)
-class TestServiceTokens {
+public class TestServiceTokens {
 
-    static final KeyPair BFF_KEYS = newKeyPair();
+    public static final KeyPair BFF_KEYS = newKeyPair();
 
     @Bean
     static DynamicPropertyRegistrar bffPublicKey() {
@@ -33,12 +33,12 @@ class TestServiceTokens {
         return registry -> registry.add("BFF_PUBLIC_KEY_LOCATION", () -> location);
     }
 
-    static String bffToken() {
+    public static String bffToken() {
         return token(BFF_KEYS, claims -> { });
     }
 
     // Valid bff claims that each test may override
-    static String token(KeyPair keys, Consumer<JWTClaimsSet.Builder> changes) {
+    public static String token(KeyPair keys, Consumer<JWTClaimsSet.Builder> changes) {
         Instant now = Instant.now();
         JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .issuer("b2b-bff")
@@ -56,7 +56,7 @@ class TestServiceTokens {
         return jwt.serialize();
     }
 
-    static KeyPair newKeyPair() {
+    public static KeyPair newKeyPair() {
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
             generator.initialize(2048);

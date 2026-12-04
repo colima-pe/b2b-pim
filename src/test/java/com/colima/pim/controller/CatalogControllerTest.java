@@ -1,5 +1,10 @@
-package com.colima.pim;
+package com.colima.pim.controller;
 
+import com.colima.pim.TestServiceTokens;
+import com.colima.pim.TestcontainersConfiguration;
+import com.colima.pim.model.MediaAsset;
+import com.colima.pim.repository.MediaRepository;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,6 +17,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
@@ -23,16 +31,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Tag("component")
 @Import({TestcontainersConfiguration.class, TestServiceTokens.class})
 @SpringBootTest
 @AutoConfigureMockMvc
-class CatalogApiTest {
+class CatalogControllerTest {
 
     @Autowired
     MockMvc mvc;
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    MediaRepository media;
 
     @Test
     void listsActiveBrandsByName() throws Exception {
@@ -71,6 +83,20 @@ class CatalogApiTest {
                 .andExpect(jsonPath("$.items[1].price").value(29.5))
                 .andExpect(jsonPath("$.items[1].minQuantity").value(10))
                 .andExpect(jsonPath("$.items[1].availableStock").value(500));
+    }
+
+    @Test
+    @Transactional
+    void returnsTheImagePathOfAProduct() throws Exception {
+        long productId = media.findProductIdWithoutImage("CEM-001").orElseThrow();
+        UUID id = UUID.randomUUID();
+        media.insert(new MediaAsset(id, "colima-public", "pim/products/1/a.webp", "image/webp", 3,
+                "0".repeat(64), "a.webp"));
+        media.assignProductImage(productId, id);
+
+        send(products("Barranca"))
+                .andExpect(jsonPath("$.items[?(@.sku == 'CEM-001')].imageUrl",
+                        contains("/media/colima-public/pim/products/1/a.webp")));
     }
 
     @Test
