@@ -1,5 +1,6 @@
 package com.colima.pim.config;
 
+import com.colima.pim.TestContracts;
 import com.colima.pim.TestServiceTokens;
 import com.colima.pim.TestcontainersConfiguration;
 
@@ -31,12 +32,15 @@ class SecurityConfigTest {
 
     @Test
     void acceptsValidToken() throws Exception {
-        call(TestServiceTokens.bffToken()).andExpect(status().isOk());
+        call(TestServiceTokens.bffToken())
+                .andExpect(status().isOk())
+                .andExpect(TestContracts.matchesCatalog());
     }
 
     @Test
     void rejectsMissingToken() throws Exception {
-        mvc.perform(get("/api/v1/brands")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/brands"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -71,7 +75,9 @@ class SecurityConfigTest {
 
     @Test
     void forbidsMissingOrNotAllowedScope() throws Exception {
-        call(with(claims -> claims.claim("scope", null))).andExpect(status().isForbidden());
+        call(with(claims -> claims.claim("scope", null)))
+                .andExpect(status().isForbidden())
+                .andExpect(TestContracts.matchesCatalog());
         call(with(claims -> claims.claim("scope", "stock:reserve"))).andExpect(status().isForbidden());
     }
 
