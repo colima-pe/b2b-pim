@@ -1,5 +1,6 @@
 package com.colima.pim.controller;
 
+import com.colima.pim.TestContracts;
 import com.colima.pim.TestServiceTokens;
 import com.colima.pim.TestcontainersConfiguration;
 import com.colima.pim.model.MediaAsset;
@@ -50,6 +51,7 @@ class CatalogControllerTest {
     void listsActiveBrandsByName() throws Exception {
         send(get("/api/v1/brands"))
                 .andExpect(status().isOk())
+                .andExpect(TestContracts.matchesCatalog())
                 .andExpect(jsonPath("$[*].name", contains("CampoVerde", "Cumbre", "Ferrum", "TuboAndes")));
     }
 
@@ -57,6 +59,7 @@ class CatalogControllerTest {
     void hidesInactiveProductsAndBrands() throws Exception {
         send(products("Barranca"))
                 .andExpect(status().isOk())
+                .andExpect(TestContracts.matchesCatalog())
                 .andExpect(jsonPath("$.totalItems").value(8))
                 .andExpect(jsonPath("$.items[*].sku", not(hasItem("TUB-003"))))
                 .andExpect(jsonPath("$.items[*].sku", not(hasItem("RET-001"))));
@@ -95,6 +98,7 @@ class CatalogControllerTest {
         media.assignProductImage(productId, id);
 
         send(products("Barranca"))
+                .andExpect(TestContracts.matchesCatalog())
                 .andExpect(jsonPath("$.items[?(@.sku == 'CEM-001')].imageUrl",
                         contains("/media/colima-public/pim/products/1/a.webp")));
     }
