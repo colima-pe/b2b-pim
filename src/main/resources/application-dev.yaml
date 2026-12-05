@@ -2,3 +2,4 @@
 pim:
   keys:
     bff: ${BFF_PUBLIC_KEY_LOCATION:file:../b2b-bff/keys/b2b-bff.pub.pem}
+    oms: ${OMS_PUBLIC_KEY_LOCATION:file:../b2b-oms/keys/b2b-oms.pub.pem}

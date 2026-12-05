@@ -27,7 +27,7 @@ class PimApplicationTest {
     // Fails when an endpoint is added or removed without updating the contract
     @Test
     void exposesExactlyTheEndpointsOfTheContract() {
-        Set<String> documented = Stream.of("contracts/pim-catalog.yaml")
+        Set<String> documented = Stream.of("contracts/pim-catalog.yaml", "contracts/pim-reservations.yaml")
                 .flatMap(contract -> new OpenAPIV3Parser().read(contract).getPaths().entrySet().stream())
                 .flatMap(path -> path.getValue().readOperationsMap().keySet().stream()
                         .map(method -> method.name() + " /api/v1" + path.getKey()))
