@@ -53,6 +53,12 @@ class SecurityConfigTest {
         call(with(claims -> claims.issuer("someone"))).andExpect(status().isUnauthorized());
     }
 
+    // A valid signature is not enough: pim decides what each client may do
+    @Test
+    void grantsNothingToAnUnknownClient() throws Exception {
+        call(with(claims -> claims.subject("someone"))).andExpect(status().isForbidden());
+    }
+
     @Test
     void rejectsWrongSigningKey() throws Exception {
         call(TestServiceTokens.token(TestServiceTokens.newKeyPair(), claims -> { }))
@@ -82,7 +88,7 @@ class SecurityConfigTest {
     }
 
     private static String with(Consumer<JWTClaimsSet.Builder> changes) {
-        return TestServiceTokens.token(TestServiceTokens.BFF_KEYS, changes);
+        return TestServiceTokens.token(TestServiceTokens.AUTH_KEYS, changes);
     }
 
     private ResultActions call(String token) throws Exception {

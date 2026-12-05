@@ -1,5 +1,2 @@
 # Local values; production sets environment variables
-pim:
-  keys:
-    bff: ${BFF_PUBLIC_KEY_LOCATION:file:../b2b-bff/keys/b2b-bff.pub.pem}
-    oms: ${OMS_PUBLIC_KEY_LOCATION:file:../b2b-oms/keys/b2b-oms.pub.pem}
+AUTH_BASE_URL: http://localhost:8083

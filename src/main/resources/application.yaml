@@ -28,16 +28,13 @@ pim:
     public-bucket: colima-public
     public-base-url: /media
     seed-demo: ${PIM_STORAGE_SEED_DEMO:false}
-  keys:
-    bff: ${BFF_PUBLIC_KEY_LOCATION}
-    oms: ${OMS_PUBLIC_KEY_LOCATION}
   security:
     audience: b2b-pim
+    issuer: b2b-auth
+    jwks-uri: ${AUTH_BASE_URL}/.well-known/jwks.json
     max-token-lifetime: 2m
     callers:
-      - issuer: b2b-bff
-        public-key: ${pim.keys.bff}
+      - client: b2b-bff
         scopes: catalog:read
-      - issuer: b2b-oms
-        public-key: ${pim.keys.oms}
+      - client: b2b-oms
         scopes: stock:reserve
