@@ -27,14 +27,24 @@ public class TestServiceTokens {
 
     public static final KeyPair BFF_KEYS = newKeyPair();
 
+    public static final KeyPair OMS_KEYS = newKeyPair();
+
     @Bean
     static DynamicPropertyRegistrar bffPublicKey() {
-        String location = "file:" + writePublicKey(BFF_KEYS);
-        return registry -> registry.add("BFF_PUBLIC_KEY_LOCATION", () -> location);
+        String bff = "file:" + writePublicKey(BFF_KEYS);
+        String oms = "file:" + writePublicKey(OMS_KEYS);
+        return registry -> {
+            registry.add("BFF_PUBLIC_KEY_LOCATION", () -> bff);
+            registry.add("OMS_PUBLIC_KEY_LOCATION", () -> oms);
+        };
     }
 
     public static String bffToken() {
         return token(BFF_KEYS, claims -> { });
+    }
+
+    public static String omsToken() {
+        return token(OMS_KEYS, claims -> claims.issuer("b2b-oms").claim("scope", "stock:reserve"));
     }
 
     // Valid bff claims that each test may override

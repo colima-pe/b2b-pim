@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Colima PIM - Stock reservations
+  version: 1.0.0
+  description: Internal API consumed by b2b-oms. Every operation is idempotent by order id.
+servers:
+  - url: http://localhost:8081/api/v1
+security:
+  - serviceToken: []
+paths:
+  /reservations/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    put:
+      operationId: reserveStock
+      summary: Take the stock of every line, or of none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationRequest' }
+            example: { siteId: 2, lines: [ { productId: 1, quantity: 10 } ] }
+      responses:
+        '200':
+          description: Reserved, now or before
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { description: Invalid request }
+        '401': { description: Missing or invalid token }
+        '403': { description: The token lacks the required scope }
+        '409': { $ref: '#/components/responses/Rejected' }
+    delete:
+      operationId: releaseStock
+      summary: Return the stock; releasing an unknown order blocks a later reservation
+      responses:
+        '204': { description: Released }
+        '401': { description: Missing or invalid token }
+        '403': { description: The token lacks the required scope }
+        '409': { $ref: '#/components/responses/Rejected' }
+  /reservations/{orderId}/commit:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      operationId: commitStock
+      summary: Make the reservation final
+      responses:
+        '204': { description: Committed }
+        '401': { description: Missing or invalid token }
+        '403': { description: The token lacks the required scope }
+        '409': { $ref: '#/components/responses/Rejected' }
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 token with aud b2b-pim and scope stock:reserve.
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^CRT\.[A-Z]{2}\.[0-9]{8}$' }
+  schemas:
+    ReservationRequest:
+      type: object
+      required: [siteId, lines]
+      properties:
+        siteId: { type: integer, format: int64, minimum: 1 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId: { type: integer, format: int64, minimum: 1 }
+              quantity: { type: integer, minimum: 1 }
+    Reservation:
+      type: object
+      required: [orderId, status, lines]
+      properties:
+        orderId: { type: string }
+        status: { type: string, enum: [RESERVED, COMMITTED] }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, sku, name, quantity, unitPrice]
+            properties:
+              productId: { type: integer, format: int64 }
+              sku: { type: string }
+              name: { type: string }
+              quantity: { type: integer }
+              unitPrice: { type: number }
+    Problem:
+      type: object
+      required: [title, status, reason]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        reason: { type: string, enum: [INSUFFICIENT_STOCK, BELOW_MIN_QUANTITY, PRODUCT_UNAVAILABLE, INVALID_STATE] }
+  responses:
+    Rejected:
+      description: The operation cannot be done
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

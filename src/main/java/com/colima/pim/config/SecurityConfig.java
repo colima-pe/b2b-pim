@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
 class SecurityConfig {
 
     private static final String CATALOG_READ = "SCOPE_catalog:read";
+    private static final String STOCK_RESERVE = "SCOPE_stock:reserve";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ServiceSecurityProperties properties) throws Exception {
@@ -54,6 +55,7 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/error").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/brands", "/api/v1/products").hasAuthority(CATALOG_READ)
+                        .requestMatchers("/api/v1/reservations/**").hasAuthority(STOCK_RESERVE)
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))

@@ -30,6 +30,7 @@ pim:
     seed-demo: ${PIM_STORAGE_SEED_DEMO:false}
   keys:
     bff: ${BFF_PUBLIC_KEY_LOCATION}
+    oms: ${OMS_PUBLIC_KEY_LOCATION}
   security:
     audience: b2b-pim
     max-token-lifetime: 2m
@@ -37,3 +38,6 @@ pim:
       - issuer: b2b-bff
         public-key: ${pim.keys.bff}
         scopes: catalog:read
+      - issuer: b2b-oms
+        public-key: ${pim.keys.oms}
+        scopes: stock:reserve
